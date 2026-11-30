@@ -200,7 +200,7 @@
         <div class="info-pembeli-dan-penjual" style="position:absolute; height:320px; ">
             <div class="informasi-nota" style="width: 300px; position: relative;">
                 <div class="logo-toko" style="position: absolute; width: 120px; top: 20px;">
-                    <img src="{{ secure_asset('assets/logogalvalum.jpg') }}" alt="Logo Galvalum">
+                    <img src="{{ $imageLogo }}" alt="Logo Galvalum">
                 </div>
 
                 <div class="informasi-toko" style="position:absolute;left: 125px;  width: 70%; top: 0;">

@@ -214,7 +214,7 @@
         <div class="info-pembeli-dan-penjual">
             <div class="informasi-nota">
                 <div class="logo-toko">
-                    <img src="{{ secure_asset('assets/logogalvalum.jpg') }}" alt="Logo Galvalum">
+                    <img src="{{ $imageLogo }}" alt="Logo Galvalum">
                 </div>
 
                 <div class="informasi-toko">

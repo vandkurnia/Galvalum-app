@@ -130,6 +130,9 @@ class ControllerInvoinceCetak extends Controller
             'status' => $notaPembeli['total'] == ($notaPembeli['nominal_terbayar'] + $notaPembeli['dp']) ? 'lunas' : 'hutang',
             'list_barang' => $productsData
         ];
+        
+        $imagePath = public_path('assets/logogalvalum.jpg');
+        
         $type = 2;
 
         switch ($type) {
@@ -140,10 +143,14 @@ class ControllerInvoinceCetak extends Controller
                     'dataNota' => $dataNota,
                     'dataKasir' => $namaKasir,
                     'dataPembayaran' => $dataPembayaran,
-                    'dataRincianBarang' => $rincian
+                    'dataRincianBarang' => $rincian,
+                    'imageLogo' => 'data:image/jpeg;base64,' . base64_encode(file_get_contents($imagePath))
                 ];
 
-                $pdf = Pdf::loadView('pdfprint.dompdf.invoice-penjualan', $data)->setOptions(['defaultFont' => 'sans-serif']);
+                $pdf = Pdf::loadView('pdfprint.dompdf.invoice-penjualan', $data)->setOptions([
+                        'isRemoteEnabled' => true,
+                        'defaultFont' => 'sans-serif'
+                    ]);
                 return $pdf->download('invoice.pdf');
                 break;
             case 2:
@@ -154,7 +161,8 @@ class ControllerInvoinceCetak extends Controller
                     'dataNota' => $dataNota,
                     'dataKasir' => $namaKasir,
                     'dataPembayaran' => $dataPembayaran,
-                    'dataRincianBarang' => $rincian
+                    'dataRincianBarang' => $rincian,
+                    'imageLogo' => 'data:image/jpeg;base64,' . base64_encode(file_get_contents($imagePath))
                 ];
                 $pdf = Pdf::loadView('pdfprint.dompdf.invoice-penjualan', $data)->setOptions(
                     [
