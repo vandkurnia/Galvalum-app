@@ -7,27 +7,84 @@ use App\Models\AkunBayarModel;
 use App\Models\BukubesarModel;
 use App\Models\KategoriModel;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class BukubesarController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $dataBukuBesar = BukubesarModel::all();
+        $start_date = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
+        $end_date = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+        
+        // $dataBukuBesar = BukubesarModel::all();
+        $dataBukuBesar = ([]);
         $dataAkunBayar = AkunBayarModel::all();
         $dataKategori = KategoriModel::all();
 
-        return view('bukubesar.index', compact('dataBukuBesar', 'dataAkunBayar', 'dataKategori'));
+        return view('bukubesar.index', compact('dataBukuBesar', 'dataAkunBayar', 'dataKategori', 'start_date', 'end_date'));
     }
 
     public function filter(Request $request)
     {
-        $tanggal_awal = $request->tanggal_awal;
+        
+        $start_date = $request->input('start_date');
+        $end_date = $request->input('end_date');
+        $limit = $request->input('length');
+        $search = $request->input('search.value', '');
+        $start = $request->input('start');
+        $order = $request->input('order.0.name', '');
+        
+        $bukuBesarQuery = BukubesarModel::query();
+        $bukuBesarQuery->select([
+            'hash_id_bukubesar',
+            'tanggal',
+            'kategori',
+            'keterangan',
+            'debit',
+            'kredit'
+        ]);
+
+        if (!$search) {
+            $bukuBesarQuery->whereRaw('(DATE(tanggal) >= ?) AND (DATE(tanggal) <= ?)', 
+                [$start_date, $end_date]);
+        } else {
+            $bukuBesarQuery->where(function ($query) use ($search) {
+                $query->orWhere('keterangan', 'LIKE', "%{$search}%")
+                    ->orWhere('kategori', 'LIKE', "%{$search}%")
+                    ->orWhere('debit', 'LIKE', "%{$search}%")
+                    ->orWhere('kredit', 'LIKE', "%{$search}%");
+            });
+        }
+        
+        
+        if ($order) {
+            $bukuBesarQuery->orderBy(strtolower($order), $request->input('order.0.dir', ''));
+        } else {
+            $bukuBesarQuery->orderBy('id_bukubesar', 'desc');
+        }
+
+        $total = $bukuBesarQuery->count();
+
+        $bukuBesarQuery->skip($start)->limit($limit);
+
+        $bukuBesarQuery = $bukuBesarQuery->get();
+
+        if ($request->ajax()) {
+            return response()->json([
+                'draw' => $request->draw,
+                'recordsTotal' => $total,
+                'recordsFiltered' => $total,
+                'data' => $bukuBesarQuery
+            ]);
+        }
+        
+        // $tanggal_awal = $request->tanggal_awal;
         $dataAkunBayar = AkunBayarModel::all();
         $dataKategori = KategoriModel::all();
-
-        $dataBukuBesar = BukubesarModel::whereDate('tanggal','=',$tanggal_awal)->get();
-        // Logika untuk mengambil data dan menampilkan laporan kas keluar
-        return view('bukubesar.index', compact('dataBukuBesar', 'dataAkunBayar', 'dataKategori'));
+        $dataBukuBesar = $bukuBesarQuery;
+        
+        // // Logika untuk mengambil data dan menampilkan laporan kas keluar
+        return view('bukubesar.index', compact('dataBukuBesar', 'dataAkunBayar', 'dataKategori', 'start_date', 'end_date'));
     }
 
     public function edit(Request $request, $id)

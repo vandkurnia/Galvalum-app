@@ -44,21 +44,37 @@
             <div class="card-header py-3">
 
                 <h6 class="m-0 font-weight-bold text-primary">Bukubesar</h6>
-                <form method="GET" action="{{ route('bukubesar.filter') }}">
-                    <div class="form-group">
-                        <label for="tanggal">Filter Tanggal:</label>
-                        <input type="date" name="tanggal_awal" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <button type="submit" class="btn btn-success">Filter</button>
-                        <a class="btn btn-info" href="{{ url('/bukubesar') }}">Refresh</a>
-                    </div>
-                </form>
+                <!--<form method="GET" action="{{ route('bukubesar.filter') }}">-->
+                <!--    <div class="form-group">-->
+                <!--        <label for="tanggal">Filter Tanggal:</label>-->
+                <!--        <input type="date" name="tanggal_awal" class="form-control">-->
+                <!--    </div>-->
+                <!--    <div class="form-group">-->
+                <!--        <button type="submit" class="btn btn-success">Filter</button>-->
+                <!--        <a class="btn btn-info" href="{{ url('/bukubesar') }}">Refresh</a>-->
+                <!--    </div>-->
+                <!--</form>-->
             </div>
             <div class="card-body">
-                <div>
+                <div class="row col-12 justify-content-between align-items-center mx-0 px-0">
+                    <div class="row col-6 mx-0 px-0">
+                        <div class="col-md-5 mb-2 mx-0 px-0">
+                            <label for="filter_tanggal">Start from :</label>
+                            <input type="date" style="width: 100%;" name="start_date" id="start_date"
+                                class="form-control border px-2"
+                                value="{{ $start_date }}"
+                                max="{{ date('Y-m-d') }}">
+                        </div>
+                        <div style="width:2rem"></div>
+                        <div class="col-md-5 mb-2 mx-0 px-0">
+                            <label for="filter_tanggal">To :</label>
+                            <input type="date" style="width: 100%;" name="end_date" id="end_date"
+                                class="form-control border px-2"
+                                value="{{ $end_date }}">
+                        </div>
+                    </div>
                     <button class="btn btn-primary" type="button" data-toggle="modal" data-target="#TambahUser"><i
-                            class="fa fa-plus"></i> Tambah Bukubesar</button>
+                            class="fa fa-plus"></i> Add Data</button>
                 </div>
                 <div class="table-responsive pt-4">
                     <table class="table table-bordered" id="bukuBesar" width="100%" cellspacing="0">
@@ -243,8 +259,133 @@
 
     <script src="{{ secure_asset('library/datatable/datatables.min.js') }}"></script>
     <script>
+        let tableBukuBesar = null;
+        
         $(document).ready(function() {
-            $('#bukuBesar').DataTable();
+                
+            let startDate = $('#start_date').val();
+            let endDate = $('#end_date').val();
+            
+            tableBukuBesar = $('#bukuBesar').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: "{{ route('bukubesar.filter') }}",
+                    type: 'GET',
+                    data: function(d) {
+                        d.start_date = startDate,
+                        d.end_date = endDate
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: 'No',
+                        orderable: false,
+                        className: 'align-middle text-center',
+                        render: function (data, type, row, meta) {
+                            return `<p class="text-sm text-center font-weight-bold mb-0">${meta.row + 1}</p>`;
+                        }
+                    },
+                    {
+                        data: 'tanggal',
+                        name: 'Tanggal',
+                        className: 'align-middle',
+                        render: function(data) {
+                            let date = new Date(data);
+                            let formattedDate = date.getFullYear() + '-' +
+                                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(date.getDate()).padStart(2, '0') + ' ' +
+                                String(date.getHours()).padStart(2, '0') + ':' +
+                                String(date.getMinutes()).padStart(2, '0') + ':' +
+                                String(date.getSeconds()).padStart(2, '0');
+                            return `<p class="text-sm mb-0">${formattedDate}</p>`;
+                        }
+                    },
+                    {
+                        data: 'kategori',
+                        name: 'kategori',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'keterangan',
+                        name: 'Keterangan',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'debit',
+                        name: 'Debit',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    minimumFractionDigits: 0
+                                }).format(data)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'kredit',
+                        name: 'Kredit',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    minimumFractionDigits: 0
+                                }).format(data)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'hash_id_bukubesar',
+                        name: 'Aksi',
+                        className: 'align-middle text-nowrap',
+                        orderable: false,
+                        searchable: false,
+                        render: function(data) {
+                            let editUrl = `{{ route('bukubesar.edit', ':id') }}`.replace(':id', data);
+                            let deleteUrl = `{{ route('bukubesar.destroy', ':id') }}`.replace(':id', data);
+                    
+                            return `
+                                <button class="btn btn-primary btn-sm"
+                                    onclick="funcEditUser('${editUrl}')">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                    
+                                <button class="btn btn-danger btn-sm"
+                                    onclick="funcHapusUser('${deleteUrl}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            `;
+                        }
+                    }
+                ],
+                order: [
+                    [1, 'desc']
+                ],
+
+
+            });
+            
+            $('#start_date').on('change', function(event) {
+                startDate = $('#start_date').val();
+                tableBukuBesar.draw();
+            });
+            
+            $('#end_date').on('change', function(event) {
+                endDate = $('#end_date').val();
+                tableBukuBesar.draw();
+            });
         });
     </script>
 
@@ -295,7 +436,6 @@
 
             $('#EditUser').modal('hide');
         }
-
 
         function funcHapusUser(url, typeoperasi) {
             // 0 = Menampilkan modal, 1 = Submit penghapusan
