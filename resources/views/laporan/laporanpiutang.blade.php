@@ -82,16 +82,31 @@
             <div class="card-header py-3">
 
                 <h6 class="m-0 font-weight-bold text-primary">Laporan Piutang</h6>
-                <form>
-                    <div class="form-group">
-                        <label for="tanggal">Filter Tanggal:</label>
-                        <input type="date" id="tanggal" name="tanggal" class="form-control"
-                            onchange="this.form.submit()">
-                    </div>
-                </form>
+                <!--<form>-->
+                <!--    <div class="form-group">-->
+                <!--        <label for="tanggal">Filter Tanggal:</label>-->
+                <!--        <input type="date" id="tanggal" name="tanggal" class="form-control"-->
+                <!--            onchange="this.form.submit()">-->
+                <!--    </div>-->
+                <!--</form>-->
 
             </div>
             <div class="card-body">
+                <div class="row col-12 justify-content-between align-items-center mx-0 px-0 mb-3">
+                    <div class="row col-6 mx-0 px-0">
+                        <div class="col-md-5 mb-2 mx-0 px-0">
+                            <label for="pembelian_date">Tgl Pebelian :</label>
+                            <input type="date" style="width: 100%;" name="pembelian_date" id="pembelian_date"
+                                class="form-control border px-2">
+                        </div>
+                        <div style="width:2rem"></div>
+                        <div class="col-md-5 mb-2 mx-0 px-0">
+                            <label for="jatuh_tempo_date">Tgl Jatuh Tempo :</label>
+                            <input type="date" style="width: 100%;" name="jatuh_tempo_date" id="jatuh_tempo_date"
+                                class="form-control border px-2">
+                        </div>
+                    </div>
+                </div>
 
                 <div class="table-responsive">
                     <table class="table table-bordered" id="laporanPiutang" width="100%" cellspacing="0">
@@ -99,18 +114,18 @@
                             <tr>
                                 <th>No</th>
                                 <th>Nama Pembeli</th>
-                                <th>Handphone</th>
+                                <th>Telp/WA</th>
+                                <th>No Nota</th>
                                 {{-- <th>Barang Pembelian</th> --}}
                                 <th>Jumlah Pembelian</th>
                                 {{-- <th>Jenis Pelanggan</th> --}}
-                                <th>Tanggal Pembelian</th>
                                 <th>Harga Total</th>
                                 <th>Jumlah Terbayar</th>
                                 <th>Kekurangan</th>
+                                <th>Tanggal Pembelian</th>
                                 <th>Jatuh Tempo</th>
                                 <th>Status</th>
                                 {{-- <th>Lunas</th> --}}
-                                <th>No Nota</th>
                                 <th>Update</th>
                             </tr>
                         </thead>
@@ -120,6 +135,7 @@
                                     <td>{{ $loop->iteration }}</td>
                                     <td>{{ $notaPembelian['nama_pembeli'] }}</td>
                                     <td>{{ $notaPembelian['no_hp_pembeli'] }}</td>
+                                    <td>{{$notaPembelian['no_nota']}}</td>
                                     <td>{{ number_format($notaPembelian['total_pembelian'], 1, ',', '.') }}</td>
                                     <td>{{ date('Y-m-d', strtotime($notaPembelian['tanggal_pembelian'])) }}</td>
                                     <td>{{ number_format($notaPembelian['total'], 0, ',', '.') }}</td>
@@ -139,7 +155,6 @@
                                             {{ $notaPembelian['status_bayar'] }}
                                         @endif
                                     </td>
-                                    <td>{{$notaPembelian['no_nota']}}</td>
                                     <td><a href="{{ route('cicilan.index', ['id_nota' => $notaPembelian['id_nota']]) }}"
                                             class="btn btn-primary">Update cicilan</a></td>
                                 </tr>
@@ -164,6 +179,21 @@
                 <h6 class="m-0 font-weight-bold text-primary">Lunas dan Kelebihan</h6>
             </div>
             <div class="card-body">
+                <div class="row col-12 justify-content-between align-items-center mx-0 px-0 mb-3">
+                    <div class="row col-6 mx-0 px-0">
+                        <div class="col-md-5 mb-2 mx-0 px-0">
+                            <label for="pembelian_date_lunas">Tgl Pebelian :</label>
+                            <input type="date" style="width: 100%;" name="pembelian_date_lunas" id="pembelian_date_lunas"
+                                class="form-control border px-2">
+                        </div>
+                        <div style="width:2rem"></div>
+                        <div class="col-md-5 mb-2 mx-0 px-0">
+                            <label for="jatuh_tempo_date_lunas">Tgl Jatuh Tempo :</label>
+                            <input type="date" style="width: 100%;" name="jatuh_tempo_date_lunas" id="jatuh_tempo_date_lunas"
+                                class="form-control border px-2">
+                        </div>
+                    </div>
+                </div>
 
                 <div class="table-responsive">
                     <table class="table table-bordered" id="laporanPiutangLunas" width="100%" cellspacing="0">
@@ -171,17 +201,17 @@
                             <tr>
                                 <th>No</th>
                                 <th>Nama Pembeli</th>
-                                <th>Handphone</th>
+                                <th>Telp/WA</th>
+                                <th>No Nota</th>
                                 {{-- <th>Barang Pembelian</th> --}}
                                 <th>Jumlah Pembelian</th>
                                 {{-- <th>Jenis Pelanggan</th> --}}
-                                <th>Tanggal Pembelian</th>
                                 <th>Harga Total</th>
                                 <th>Jumlah Terbayar</th>
                                 <th>Kekurangan</th>
+                                <th>Tanggal Pembelian</th>
                                 <th>Jatuh Tempo</th>
                                 <th>Status</th>
-                                <th>No Nota</th>
                                 <th>Update</th>
                             </tr>
                         </thead>
@@ -279,80 +309,486 @@
 
     <script src="{{ secure_asset('library/datatable/datatables.min.js') }}"></script>
     <script>
+            
+        let tableLaporanPiutang = null;
+        let tableLaporanPiutangLunas = null;
+        
         $(document).ready(function() {
-            $('#laporanPiutang').DataTable({
-                drawCallback: function() {
-                    var api = this.api();
+            // $('#laporanPiutang').DataTable({
+            //     drawCallback: function() {
+            //         var api = this.api();
 
-                    // Function to calculate column totals
-                    function getColumnTotal(columnIndex) {
-                        return api.column(columnIndex, {
-                            page: 'current'
-                        }).data().reduce(function(sum, value) {
-                            return sum + parseInt(value.replace(/[\Rp.]/g, '').replace(/,/g,
-                                ''), 10);
-                        }, 0);
+            //         // Function to calculate column totals
+            //         function getColumnTotal(columnIndex) {
+            //             return api.column(columnIndex, {
+            //                 page: 'current'
+            //             }).data().reduce(function(sum, value) {
+            //                 return sum + parseInt(value.replace(/[\Rp.]/g, '').replace(/,/g,
+            //                     ''), 10);
+            //             }, 0);
+            //         }
+
+            //         // Calculate totals for each column
+            //         var totalHargaTotal = getColumnTotal(5);
+            //         var totalJumlahTerbayar = getColumnTotal(6);
+            //         var totalKekurangan = getColumnTotal(7);
+
+            //         // Update the footer with formatted totals
+            //         $('#totalHargaTotal').text('Rp. ' + totalHargaTotal.toLocaleString('id-ID'));
+            //         $('#totalJumlahTerbayar').text('Rp. ' + totalJumlahTerbayar.toLocaleString(
+            //             'id-ID'));
+            //         $('#totalKekurangan').text('Rp. ' + totalKekurangan.toLocaleString('id-ID'));
+            //     }
+            // });
+                
+            // $('#laporanPiutangLunas').DataTable({
+            //         drawCallback: function() {
+            //             var api = this.api();
+    
+            //             function getColumnTotal(columnIndex) {
+            //                 return api.column(columnIndex, {
+            //                     page: 'current'
+            //                 }).data().reduce(function(sum, value) {
+            //                     return sum + parseInt(value.replace(/[\Rp.]/g, '').replace(/,/g,
+            //                         ''), 10);
+            //                 }, 0);
+            //             }
+    
+            //             // Calculate totals for each column
+            //             var totalHargaTotal = getColumnTotal(5);
+            //             var totalJumlahTerbayar = getColumnTotal(6);
+            //             var totalKekurangan = getColumnTotal(7);
+    
+            //             // Update the footer with formatted totals
+            //             $('#totalHargaTotalLunas').text('Rp. ' + totalHargaTotal.toLocaleString('id-ID'));
+            //             $('#totalJumlahTerbayarLunas').text('Rp. ' + totalJumlahTerbayar.toLocaleString(
+            //                 'id-ID'));
+            //             $('#totalKekuranganLunas').text('Rp. ' + totalKekurangan.toLocaleString('id-ID'));
+            //         }
+            //     });
+
+            let tglPembelian = $('#pembelian_date').val();
+            let tglJatuhTempo = $('#jatuh_tempo_date').val();
+            let tglPembelian_lunas = $('#pembelian_date_lunas').val();
+            let tglJatuhTempo_lunas = $('#jatuh_tempo_date_lunas').val();
+                
+            tableLaporanPiutang = $('#laporanPiutang').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: "/laporan/piutang?api=yes&laporan=piutang",
+                    type: 'GET',
+                    data: function(d) {
+                        d.tgl_pembelian = tglPembelian,
+                        d.tgl_jatuh_tempo = tglJatuhTempo
                     }
-
-                    // Calculate totals for each column
-                    var totalHargaTotal = getColumnTotal(5);
-                    var totalJumlahTerbayar = getColumnTotal(6);
-                    var totalKekurangan = getColumnTotal(7);
-
-                    // Update the footer with formatted totals
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: 'No',
+                        orderable: false,
+                        className: 'align-middle text-center',
+                        render: function (data, type, row, meta) {
+                            return `<p class="text-sm text-center font-weight-bold mb-0">${meta.row + 1}</p>`;
+                        }
+                    },
+                    {
+                        data: 'nama_pembeli',
+                        name: 'Nama Pembeli',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'no_hp_pembeli',
+                        name: 'Telp/WA',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data ?? '-'}</p>`;
+                        }
+                    },
+                    {
+                        data: 'no_nota',
+                        name: 'No. Nota',
+                        className: 'align-middle',
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'total_pembelian',
+                        name: 'Jumlah Pembelian',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'total',
+                        name: 'Total Harga',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    minimumFractionDigits: 0
+                                    }).format(data)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'terbayar',
+                        name: 'Jumlah Terbayar',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    minimumFractionDigits: 0
+                                }).format(data)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'total',
+                        name: 'Kekurangan',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data, type, row) {
+                            let sisaTagihan = Number(row.total) - Number(row.terbayar);
+                    
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                style: 'currency',
+                                currency: 'IDR',
+                                minimumFractionDigits: 0
+                            }).format(sisaTagihan)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'tanggal_pembelian',
+                        name: 'Tanggal Pembelian',
+                        className: 'align-middle',
+                        render: function(data) {
+                            let date = new Date(data);
+                            let formattedDate = date.getFullYear() + '-' +
+                                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(date.getDate()).padStart(2, '0');
+                            return `<p class="text-sm mb-0">${formattedDate}</p>`;
+                        }
+                    },
+                    {
+                        data: 'jatuh_tempo',
+                        name: 'Jatuh Tempo',
+                        className: 'align-middle',
+                        render: function(data) {
+                            let date = new Date(data);
+                            let formattedDate = date.getFullYear() + '-' +
+                                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(date.getDate()).padStart(2, '0');
+                            return `<p class="text-sm mb-0">${formattedDate}</p>`;
+                        }
+                    },
+                    {
+                        data: 'status_bayar',
+                        name: 'Status',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data, type, row) {
+                            
+                            if (row.status_bayar === 'Lunas'){
+                                return `<span class="badge badge-success p-1">${data}</span>`;
+                            } else if (row.status_bayar === 'Belum Lunas'){
+                                return `<span class="badge badge-danger p-1">${data}</span>`;
+                            } else if (row.status_bayar === 'Kelebihan') {
+                                return `<span class="badge badge-warning p-1">${data}</span>`;
+                            } else {
+                                return `<p class="text-sm mb-0">${data}</p>`;
+                            }
+                                    
+                        }
+                    },
+                    {
+                        data: 'id_nota',
+                        name: 'Update',
+                        className: 'align-middle text-nowrap',
+                        orderable: false,
+                        searchable: false,
+                        render: function(data) {
+                            let editUrl = `{{ route('cicilan.index', ':id') }}`.replace(':id', data);
+                            
+                            return `
+                                <a class="btn btn-primary btn-sm" href="${editUrl}">
+                                    <i class="fas fa-edit"></i> Update cicilan
+                                </a>
+                            `;
+                        }
+                    }
+                ],
+                order: [
+                    [8, 'desc']
+                ],
+    
+                drawCallback: function(settings) {
+                    let rows = settings.json?.data || [];
+                
+                    let totalHargaTotal = 0;
+                    let totalJumlahTerbayar = 0;
+                    let totalKekurangan = 0;
+                
+                    rows.forEach(function(row) {
+                        let total = Number(row.total) || 0;
+                        let terbayar = Number(row.terbayar) || 0;
+                
+                        totalHargaTotal += total;
+                        totalJumlahTerbayar += terbayar;
+                        totalKekurangan += total - terbayar;
+                    });
+                
+                    // Update footer
                     $('#totalHargaTotal').text('Rp. ' + totalHargaTotal.toLocaleString('id-ID'));
-                    $('#totalJumlahTerbayar').text('Rp. ' + totalJumlahTerbayar.toLocaleString(
-                        'id-ID'));
+                
+                    $('#totalJumlahTerbayar').text('Rp. ' + totalJumlahTerbayar.toLocaleString('id-ID'));
+                
                     $('#totalKekurangan').text('Rp. ' + totalKekurangan.toLocaleString('id-ID'));
                 }
-            });
-            $('#laporanPiutangLunas').DataTable({
-                drawCallback: function() {
-                    var api = this.api();
-
-                    function getColumnTotal(columnIndex) {
-                        return api.column(columnIndex, {
-                            page: 'current'
-                        }).data().reduce(function(sum, value) {
-                            return sum + parseInt(value.replace(/[\Rp.]/g, '').replace(/,/g,
-                                ''), 10);
-                        }, 0);
+            })
+    
+            tableLaporanPiutangLunas = $('#laporanPiutangLunas').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: "/laporan/piutang?api=yes&laporan=lunas",
+                    type: 'GET',
+                    data: function(d) {
+                        d.tgl_pembelian = tglPembelian_lunas,
+                        d.tgl_jatuh_tempo = tglJatuhTempo_lunas
                     }
-
-                    // Calculate totals for each column
-                    var totalHargaTotal = getColumnTotal(5);
-                    var totalJumlahTerbayar = getColumnTotal(6);
-                    var totalKekurangan = getColumnTotal(7);
-
-                    // Update the footer with formatted totals
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: 'No',
+                        orderable: false,
+                        className: 'align-middle text-center',
+                        render: function (data, type, row, meta) {
+                            return `<p class="text-sm text-center font-weight-bold mb-0">${meta.row + 1}</p>`;
+                        }
+                    },
+                    {
+                        data: 'nama_pembeli',
+                        name: 'Nama Pembeli',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'no_hp_pembeli',
+                        name: 'Telp/WA',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data ?? '-'}</p>`;
+                        }
+                    },
+                    {
+                        data: 'no_nota',
+                        name: 'No. Nota',
+                        className: 'align-middle',
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'total_pembelian',
+                        name: 'Jumlah Pembelian',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${data}</p>`;
+                        }
+                    },
+                    {
+                        data: 'total',
+                        name: 'Total Harga',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    minimumFractionDigits: 0
+                                    }).format(data)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'terbayar',
+                        name: 'Jumlah Terbayar',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data) {
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                    style: 'currency',
+                                    currency: 'IDR',
+                                    minimumFractionDigits: 0
+                                }).format(data)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'total',
+                        name: 'Kekurangan',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data, type, row) {
+                            let sisaTagihan = Number(row.total) - Number(row.terbayar);
+                    
+                            return `<p class="text-sm mb-0">${new Intl.NumberFormat('id-ID', {
+                                style: 'currency',
+                                currency: 'IDR',
+                                minimumFractionDigits: 0
+                            }).format(sisaTagihan)}</p>`;
+                        }
+                    },
+                    {
+                        data: 'tanggal_pembelian',
+                        name: 'Tanggal Pembelian',
+                        className: 'align-middle',
+                        render: function(data) {
+                            let date = new Date(data);
+                            let formattedDate = date.getFullYear() + '-' +
+                                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(date.getDate()).padStart(2, '0');
+                            return `<p class="text-sm mb-0">${formattedDate}</p>`;
+                        }
+                    },
+                    {
+                        data: 'jatuh_tempo',
+                        name: 'Jatuh Tempo',
+                        className: 'align-middle',
+                        render: function(data) {
+                            let date = new Date(data);
+                            let formattedDate = date.getFullYear() + '-' +
+                                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                                String(date.getDate()).padStart(2, '0');
+                            return `<p class="text-sm mb-0">${formattedDate}</p>`;
+                        }
+                    },
+                    {
+                        data: 'status_bayar',
+                        name: 'Status',
+                        className: 'align-middle',
+                        orderable: false,
+                        render: function(data, type, row) {
+                            
+                            if (row.status_bayar === 'Lunas'){
+                                return `<span class="badge badge-success p-1">${data}</span>`;
+                            } else if (row.status_bayar === 'Belum Lunas'){
+                                return `<span class="badge badge-danger p-1">${data}</span>`;
+                            } else if (row.status_bayar === 'Kelebihan') {
+                                return `<span class="badge badge-warning p-1">${data}</span>`;
+                            } else {
+                                return `<p class="text-sm mb-0">${data}</p>`;
+                            }
+                                    
+                        }
+                    },
+                    {
+                        data: 'id_nota',
+                        name: 'Update',
+                        className: 'align-middle text-nowrap',
+                        orderable: false,
+                        searchable: false,
+                        render: function(data) {
+                            let infoUrl = `{{ route('cicilan.index', ':id') }}`.replace(':id', data);
+                            let delUrl = `{{ route('cicilan.notvisible', ':id') }}`.replace(':id', data);
+                            
+                            return `
+                                <a class="btn btn-primary" href="${infoUrl}">
+                                    <i class="fas fa-info-circle"></i>
+                                </a>
+                                <a class="btn btn-danger" href="${delUrl}">
+                                    <i class="fas fa-trash-alt"></i>
+                                </a>
+                            `;
+                        }
+                    }
+                ],
+                order: [
+                    [8, 'desc']
+                ],
+    
+                drawCallback: function(settings) {
+                    let rows = settings.json?.data || [];
+                
+                    let totalHargaTotal = 0;
+                    let totalJumlahTerbayar = 0;
+                    let totalKekurangan = 0;
+                
+                    rows.forEach(function(row) {
+                        let total = Number(row.total) || 0;
+                        let terbayar = Number(row.terbayar) || 0;
+                
+                        totalHargaTotal += total;
+                        totalJumlahTerbayar += terbayar;
+                        totalKekurangan += total - terbayar;
+                    });
+                
+                    // Update footer
                     $('#totalHargaTotalLunas').text('Rp. ' + totalHargaTotal.toLocaleString('id-ID'));
-                    $('#totalJumlahTerbayarLunas').text('Rp. ' + totalJumlahTerbayar.toLocaleString(
-                        'id-ID'));
+                
+                    $('#totalJumlahTerbayarLunas').text('Rp. ' + totalJumlahTerbayar.toLocaleString('id-ID'));
+                
                     $('#totalKekuranganLunas').text('Rp. ' + totalKekurangan.toLocaleString('id-ID'));
                 }
+            })
+            
+            $('#pembelian_date').on('change', function(event) {
+                tglPembelian = $('#pembelian_date').val();
+                tableLaporanPiutang.draw();
             });
-
-            // Ambil nilai parameter solve dari URL
-            const urlParams = new URLSearchParams(window.location.search);
-            const solveValue = urlParams.get('solve');
-
-            // Cari elemen <tr> dengan data-id yang sama dengan nilai solve
-            const targetTr = $('#laporanPiutang .piutang' + parseInt(solveValue) + '');
-            console.log(targetTr);
-
-            // Lakukan sesuatu dengan targetTr jika ditemukan
-            if (targetTr.length > 0) {
-                // Misalnya, tambahkan class untuk menyorot atau lakukan operasi lain
-                targetTr.addClass('highlight-row');
-
-                // Scroll ke elemen targetTr jika perlu
-                $('html, body').animate({
-                    scrollTop: targetTr.offset().top - 100 // Sesuaikan offset jika perlu
-                }, 1000); // Durasi animasi scroll dalam milidetik
-            } else {
-                console.log('Tidak ada elemen <tr> dengan data-id=' + solveValue);
-            }
+                
+            $('#jatuh_tempo_date').on('change', function(event) {
+                tglJatuhTempo = $('#jatuh_tempo_date').val();
+                tableLaporanPiutang.draw();
+            });
+            
+            $('#pembelian_date_lunas').on('change', function(event) {
+                tglPembelian_lunas = $('#pembelian_date_lunas').val();
+                tableLaporanPiutangLunas.draw();
+            });
+                
+            $('#jatuh_tempo_date_lunas').on('change', function(event) {
+                tglJatuhTempo_lunas = $('#jatuh_tempo_date_lunas').val();
+                tableLaporanPiutangLunas.draw();
+            });
         });
+            
+        // Ambil nilai parameter solve dari URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const solveValue = urlParams.get('solve');
+
+        // Cari elemen <tr> dengan data-id yang sama dengan nilai solve
+        const targetTr = $('#laporanPiutang .piutang' + parseInt(solveValue) + '');
+        // console.log(targetTr);
+
+        // Lakukan sesuatu dengan targetTr jika ditemukan
+        if (targetTr.length > 0) {
+            // Misalnya, tambahkan class untuk menyorot atau lakukan operasi lain
+            targetTr.addClass('highlight-row');
+
+            // Scroll ke elemen targetTr jika perlu
+            $('html, body').animate({
+                scrollTop: targetTr.offset().top - 100 // Sesuaikan offset jika perlu
+            }, 1000); // Durasi animasi scroll dalam milidetik
+        } else {
+            // console.log('Tidak ada elemen <tr> dengan data-id=' + solveValue);
+        }
     </script>
 
     <script></script>

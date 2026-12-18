@@ -216,102 +216,350 @@ class LaporanController extends Controller
     {
 
         if ($request->has('api')) {
-            return response()->json([
-                'code' => 200,
-                'message' => 'OK'
-            ]);
+            if ($request->has('laporan') && $request->get('laporan') === 'piutang') {
+                
+                $tgl_pembelian = $request->input('tgl_pembelian');
+                $tgl_jatuh_tempo = $request->input('tgl_jatuh_tempo');
+                $limit = $request->input('length');
+                $search = $request->input('search.value', '');
+                $start = $request->input('start');
+                $order = $request->input('order.0.name', '');
+                
+                $piutangQuery = NotaPembeli::query();
+                $piutangQuery->select([
+                    'nota_pembelis.id_nota',
+                    'nota_pembelis.no_nota',
+                    'pembelis.nama_pembeli',
+                    'pembelis.no_hp_pembeli',
+                    DB::raw('SUM(pesanan_pembelis.jumlah_pembelian) AS total_pembelian'),
+                    DB::raw('DATE(nota_pembelis.created_at) AS tanggal_pembelian'),
+                    'nota_pembelis.total',
+                    DB::raw('(nota_pembelis.nominal_terbayar + nota_pembelis.dp) AS terbayar'),
+                    DB::raw('nota_pembelis.tenggat_bayar AS jatuh_tempo'),
+                    DB::raw("
+                        CASE
+                            WHEN nota_pembelis.total > (nota_pembelis.nominal_terbayar + nota_pembelis.dp) THEN 'Belum Lunas'
+                            WHEN nota_pembelis.total < (nota_pembelis.nominal_terbayar + nota_pembelis.dp) THEN 'Kelebihan'
+                            ELSE 'Lunas'
+                        END AS status_bayar
+                    ")
+
+                ]);
+                
+                
+                $piutangQuery->join(
+                    'pesanan_pembelis',
+                    'pesanan_pembelis.id_nota',
+                    '=',
+                    'nota_pembelis.id_nota'
+                );
+                
+                $piutangQuery->join(
+                    'pembelis',
+                    'pembelis.id_pembeli',
+                    '=',
+                    'nota_pembelis.id_pembeli'
+                );
+
+                // WHERE
+                $piutangQuery->whereNull('nota_pembelis.deleted_at');
+                
+                $piutangQuery->whereRaw(
+                    '(nota_pembelis.nominal_terbayar + nota_pembelis.dp) < nota_pembelis.total'
+                );
+                
+                
+                if ($tgl_pembelian) {
+                    $piutangQuery->whereDate(
+                        'nota_pembelis.created_at',
+                        $tgl_pembelian
+                    );
+                }
+                
+                if ($tgl_jatuh_tempo) {
+                    $piutangQuery->whereDate(
+                        'nota_pembelis.tenggat_bayar',
+                        $tgl_jatuh_tempo
+                    );
+                }
+                
+                // SEARCH
+                if ($search) {
+                    $piutangQuery->where(function ($query) use ($search) {
+                        $query->orWhere('nota_pembelis.no_nota', 'LIKE', "%{$search}%")
+                            ->orWhere('pembelis.nama_pembeli', 'LIKE', "%{$search}%")
+                            ->orWhere('pembelis.no_hp_pembeli', 'LIKE', "%{$search}%");
+                    });
+                }
+                
+                // GROUP BY
+                $piutangQuery->groupBy([
+                    'nota_pembelis.id_nota',
+                    'nota_pembelis.no_nota',
+                    'pembelis.nama_pembeli',
+                    'pembelis.no_hp_pembeli',
+                    'nota_pembelis.total',
+                    'nota_pembelis.tenggat_bayar',
+                    'nota_pembelis.created_at',
+                    'nota_pembelis.nominal_terbayar',
+                    'nota_pembelis.dp'
+                ]);
+                
+                // TOTAL SEBELUM FILTER SEARCH
+                $recordsTotal = (clone $piutangQuery)->get()->count();
+                
+                // ORDER BY
+                if ($order) {
+                    $allowedOrder = [
+                        'no. nota',
+                        'tanggal pembelian',
+                        'jatuh tempo'
+                    ];
+                
+                    if (in_array(strtolower($order), $allowedOrder)) {
+                        if(strtolower($order) == 'tanggal pembelian'){
+                            $piutangQuery->orderBy('nota_pembelis.created_at', $request->input('order.0.dir', 'desc'));
+                        } else if (strtolower($order) == 'jatuh tempo'){
+                            $piutangQuery->orderBy('nota_pembelis.tenggat_bayar', $request->input('order.0.dir', 'desc'));
+                        } else {
+                            $piutangQuery->orderBy('nota_pembelis.no_nota', $request->input('order.0.dir', 'desc'));
+                        }
+                    }
+                } else {
+                    $piutangQuery->orderBy('nota_pembelis.created_at', 'desc');
+                }
+        
+                // TOTAL SETELAH FILTER
+                $recordsFiltered = (clone $piutangQuery)->get()->count();
+
+                $piutangQuery->skip($start)->limit($limit);
+        
+                $piutangQuery = $piutangQuery->get();
+                
+                return response()->json([
+                    'draw' => $request->draw,
+                    'recordsTotal' => $recordsTotal,
+                    'recordsFiltered' => $recordsFiltered,
+                    'data' => $piutangQuery
+                ]);
+                
+            } else if ($request->has('laporan') && $request->get('laporan') === 'lunas') {
+                
+                $tgl_pembelian = $request->input('tgl_pembelian');
+                $tgl_jatuh_tempo = $request->input('tgl_jatuh_tempo');
+                $limit = $request->input('length');
+                $search = $request->input('search.value', '');
+                $start = $request->input('start');
+                $order = $request->input('order.0.name', '');
+                
+                $piutangLunasQuery = NotaPembeli::query();
+                $piutangLunasQuery->select([
+                    'nota_pembelis.id_nota',
+                    'nota_pembelis.no_nota',
+                    'pembelis.nama_pembeli',
+                    'pembelis.no_hp_pembeli',
+                    DB::raw('SUM(pesanan_pembelis.jumlah_pembelian) AS total_pembelian'),
+                    DB::raw('DATE(nota_pembelis.created_at) AS tanggal_pembelian'),
+                    'nota_pembelis.total',
+                    DB::raw('(nota_pembelis.nominal_terbayar + nota_pembelis.dp) AS terbayar'),
+                    DB::raw('nota_pembelis.tenggat_bayar AS jatuh_tempo'),
+                    DB::raw("'Lunas' AS status_bayar"),
+                ]);
+                
+                
+                $piutangLunasQuery->join(
+                    'pesanan_pembelis',
+                    'pesanan_pembelis.id_nota',
+                    '=',
+                    'nota_pembelis.id_nota'
+                );
+                
+                $piutangLunasQuery->join(
+                    'pembelis',
+                    'pembelis.id_pembeli',
+                    '=',
+                    'nota_pembelis.id_pembeli'
+                );
+
+                // WHERE
+                $piutangLunasQuery->whereNull('nota_pembelis.deleted_at');
+                
+                $piutangLunasQuery->whereRaw('(nota_pembelis.nominal_terbayar + nota_pembelis.dp) >= nota_pembelis.total');
+                
+                $piutangLunasQuery->whereRaw('nota_pembelis.piutang_is_visible = "yes"');
+                
+                
+                if ($tgl_pembelian) {
+                    $piutangLunasQuery->whereDate(
+                        'nota_pembelis.created_at',
+                        $tgl_pembelian
+                    );
+                }
+                
+                if ($tgl_jatuh_tempo) {
+                    $piutangLunasQuery->whereDate(
+                        'nota_pembelis.tenggat_bayar',
+                        $tgl_jatuh_tempo
+                    );
+                }
+                
+                // SEARCH
+                if ($search) {
+                    $piutangLunasQuery->where(function ($query) use ($search) {
+                        $query->orWhere('nota_pembelis.no_nota', 'LIKE', "%{$search}%")
+                            ->orWhere('pembelis.nama_pembeli', 'LIKE', "%{$search}%")
+                            ->orWhere('pembelis.no_hp_pembeli', 'LIKE', "%{$search}%");
+                    });
+                }
+                
+                // GROUP BY
+                $piutangLunasQuery->groupBy([
+                    'nota_pembelis.id_nota',
+                    'nota_pembelis.no_nota',
+                    'pembelis.nama_pembeli',
+                    'pembelis.no_hp_pembeli',
+                    'nota_pembelis.total',
+                    'nota_pembelis.tenggat_bayar',
+                    'nota_pembelis.created_at',
+                    'nota_pembelis.nominal_terbayar',
+                    'nota_pembelis.dp'
+                ]);
+                
+                // TOTAL SEBELUM FILTER SEARCH
+                $recordsTotal = (clone $piutangLunasQuery)->get()->count();
+                
+                // ORDER BY
+                if ($order) {
+                    $allowedOrder = [
+                        'no. nota',
+                        'tanggal pembelian',
+                        'jatuh tempo'
+                    ];
+                
+                    if (in_array(strtolower($order), $allowedOrder)) {
+                        if(strtolower($order) == 'tanggal pembelian'){
+                            $piutangLunasQuery->orderBy('nota_pembelis.created_at', $request->input('order.0.dir', 'desc'));
+                        } else if (strtolower($order) == 'jatuh tempo'){
+                            $piutangLunasQuery->orderBy('nota_pembelis.tenggat_bayar', $request->input('order.0.dir', 'desc'));
+                        } else {
+                            $piutangLunasQuery->orderBy('nota_pembelis.no_nota', $request->input('order.0.dir', 'desc'));
+                        }
+                    }
+                } else {
+                    $piutangLunasQuery->orderBy('nota_pembelis.created_at', 'desc');
+                }
+        
+                // TOTAL SETELAH FILTER
+                $recordsFiltered = (clone $piutangLunasQuery)->get()->count();
+
+                $piutangLunasQuery->skip($start)->limit($limit);
+        
+                $piutangLunasQuery = $piutangLunasQuery->get();
+                
+                return response()->json([
+                    'draw' => $request->draw,
+                    'recordsTotal' => $recordsTotal,
+                    'recordsFiltered' => $recordsFiltered,
+                    'data' => $piutangLunasQuery
+                ]);
+            } else {
+                return response()->json([
+                    'code' => 200,
+                    'message' => 'OK'
+                ]);
+            }
         }
-        $tanggal = $request->get('tanggal');
+        
+        // $tanggal = $request->get('tanggal');
 
         // Dumping the GET request parameters (For debugging purposes)
-
         // Default to today's date if no date is provided
-        $tanggalDariInput = $tanggal ?? null;
+        // $tanggalDariInput = $tanggal ?? null;
 
-        $query = '
-            SELECT 
-                nota_pembelis.id_nota,
-                nota_pembelis.no_nota,
-                pembelis.nama_pembeli,
-                pembelis.no_hp_pembeli,
-                SUM(pesanan_pembelis.jumlah_pembelian) AS total_pembelian,
-                DATE(nota_pembelis.created_at) AS tanggal_pembelian,
-                nota_pembelis.total,
-                (nota_pembelis.nominal_terbayar + nota_pembelis.dp) as terbayar,
-                nota_pembelis.tenggat_bayar as jatuh_tempo,
-                CASE
-                    WHEN nota_pembelis.total > (nota_pembelis.nominal_terbayar + nota_pembelis.dp) THEN "Belum Lunas"
-                    WHEN nota_pembelis.total < (nota_pembelis.nominal_terbayar + nota_pembelis.dp) THEN "Kelebihan"
-                    ELSE "Lunas"
-                END AS status_bayar
-            FROM 
-                nota_pembelis
-            JOIN 
-                pesanan_pembelis ON pesanan_pembelis.id_nota = nota_pembelis.id_nota
-            JOIN 
-                pembelis ON pembelis.id_pembeli = nota_pembelis.id_pembeli
+        // $query = '
+        //     SELECT 
+        //         nota_pembelis.id_nota,
+        //         nota_pembelis.no_nota,
+        //         pembelis.nama_pembeli,
+        //         pembelis.no_hp_pembeli,
+        //         SUM(pesanan_pembelis.jumlah_pembelian) AS total_pembelian,
+        //         DATE(nota_pembelis.created_at) AS tanggal_pembelian,
+        //         nota_pembelis.total,
+        //         (nota_pembelis.nominal_terbayar + nota_pembelis.dp) as terbayar,
+        //         nota_pembelis.tenggat_bayar as jatuh_tempo,
+        //         CASE
+        //             WHEN nota_pembelis.total > (nota_pembelis.nominal_terbayar + nota_pembelis.dp) THEN "Belum Lunas"
+        //             WHEN nota_pembelis.total < (nota_pembelis.nominal_terbayar + nota_pembelis.dp) THEN "Kelebihan"
+        //             ELSE "Lunas"
+        //         END AS status_bayar
+        //     FROM 
+        //         nota_pembelis
+        //     JOIN 
+        //         pesanan_pembelis ON pesanan_pembelis.id_nota = nota_pembelis.id_nota
+        //     JOIN 
+        //         pembelis ON pembelis.id_pembeli = nota_pembelis.id_pembeli
          
-            WHERE 
-                 (nota_pembelis.nominal_terbayar + nota_pembelis.dp) < nota_pembelis.total AND nota_pembelis.deleted_at IS NULL
+        //     WHERE 
+        //          (nota_pembelis.nominal_terbayar + nota_pembelis.dp) < nota_pembelis.total AND nota_pembelis.deleted_at IS NULL
             
-        ';
+        // ';
 
-        if ($tanggal) {
-            $query .= ' AND DATE(nota_pembelis.created_at) = ? ';
-            $query .= 'GROUP BY nota_pembelis.id_nota, nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar, nota_pembelis.dp';
-            $query .= " ORDER BY nota_pembelis.created_at DESC";
+        // if ($tanggal) {
+        //     $query .= ' AND DATE(nota_pembelis.created_at) = ? ';
+        //     $query .= 'GROUP BY nota_pembelis.id_nota, nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar, nota_pembelis.dp';
+        //     $query .= " ORDER BY nota_pembelis.created_at DESC";
             
-            $dataNotaPembelian = DB::select($query, [$tanggal]);
-        } else {
-            $query .= 'GROUP BY nota_pembelis.id_nota,  nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar, nota_pembelis.dp';
-            $query .= " ORDER BY nota_pembelis.created_at DESC";
-            $dataNotaPembelian = DB::select($query, []);
-        }
-
-
+        //     $dataNotaPembelian = DB::select($query, [$tanggal]);
+        // } else {
+        //     $query .= 'GROUP BY nota_pembelis.id_nota,  nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar, nota_pembelis.dp';
+        //     $query .= " ORDER BY nota_pembelis.created_at DESC";
+        //     $dataNotaPembelian = DB::select($query, []);
+        // }
 
 
 
         // Lunas
         // Query for Lunas
-        $queryLunasdanKelebihan = '
-          SELECT 
-              nota_pembelis.id_nota,
-              nota_pembelis.no_nota,
-              pembelis.nama_pembeli,
-              pembelis.no_hp_pembeli,
-              SUM(pesanan_pembelis.jumlah_pembelian) AS total_pembelian,
-              DATE(nota_pembelis.created_at) AS tanggal_pembelian,
-              nota_pembelis.total,
-              nota_pembelis.nominal_terbayar as terbayar,
-              nota_pembelis.tenggat_bayar as jatuh_tempo,
-              "Lunas" AS status_bayar
-          FROM 
-              nota_pembelis
-          JOIN 
-              pesanan_pembelis ON pesanan_pembelis.id_nota = nota_pembelis.id_nota
-          JOIN 
-              pembelis ON pembelis.id_pembeli = nota_pembelis.id_pembeli
-          WHERE 
-             (nota_pembelis.nominal_terbayar + nota_pembelis.dp) >= nota_pembelis.total AND nota_pembelis.piutang_is_visible = "yes"  AND nota_pembelis.deleted_at IS NULL
+    //     $queryLunasdanKelebihan = '
+    //       SELECT 
+    //           nota_pembelis.id_nota,
+    //           nota_pembelis.no_nota,
+    //           pembelis.nama_pembeli,
+    //           pembelis.no_hp_pembeli,
+    //           SUM(pesanan_pembelis.jumlah_pembelian) AS total_pembelian,
+    //           DATE(nota_pembelis.created_at) AS tanggal_pembelian,
+    //           nota_pembelis.total,
+    //           nota_pembelis.nominal_terbayar as terbayar,
+    //           nota_pembelis.tenggat_bayar as jatuh_tempo,
+    //           "Lunas" AS status_bayar
+    //       FROM 
+    //           nota_pembelis
+    //       JOIN 
+    //           pesanan_pembelis ON pesanan_pembelis.id_nota = nota_pembelis.id_nota
+    //       JOIN 
+    //           pembelis ON pembelis.id_pembeli = nota_pembelis.id_pembeli
+    //       WHERE 
+    //          (nota_pembelis.nominal_terbayar + nota_pembelis.dp) >= nota_pembelis.total AND nota_pembelis.piutang_is_visible = "yes"  AND nota_pembelis.deleted_at IS NULL
               
-      ';
+    //   ';
 
-        if ($tanggal) {
-            $queryLunasdanKelebihan .= ' AND DATE(nota_pembelis.created_at) = ? ';
-            $queryLunasdanKelebihan .= 'GROUP BY nota_pembelis.id_nota, nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar';
-            $queryLunasdanKelebihan .= " ORDER BY nota_pembelis.created_at DESC";
-            $dataNotaPembelianLunasdanKelebihan = DB::select($queryLunasdanKelebihan, [$tanggal]);
-        } else {
-            $queryLunasdanKelebihan .= 'GROUP BY nota_pembelis.id_nota, nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar';
-            $queryLunasdanKelebihan .= " ORDER BY nota_pembelis.created_at DESC";
-            $dataNotaPembelianLunasdanKelebihan = DB::select($queryLunasdanKelebihan, []);
-        }
+    //     if ($tanggal) {
+    //         $queryLunasdanKelebihan .= ' AND DATE(nota_pembelis.created_at) = ? ';
+    //         $queryLunasdanKelebihan .= 'GROUP BY nota_pembelis.id_nota, nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar';
+    //         $queryLunasdanKelebihan .= " ORDER BY nota_pembelis.created_at DESC";
+    //         $dataNotaPembelianLunasdanKelebihan = DB::select($queryLunasdanKelebihan, [$tanggal]);
+    //     } else {
+    //         $queryLunasdanKelebihan .= 'GROUP BY nota_pembelis.id_nota, nota_pembelis.no_nota, pembelis.nama_pembeli, pembelis.no_hp_pembeli, nota_pembelis.total, nota_pembelis.tenggat_bayar, nota_pembelis.created_at, nota_pembelis.nominal_terbayar';
+    //         $queryLunasdanKelebihan .= " ORDER BY nota_pembelis.created_at DESC";
+    //         $dataNotaPembelianLunasdanKelebihan = DB::select($queryLunasdanKelebihan, []);
+    //     }
 
         // Piutang
+        $dataNotaPembelian = ([]);
         $dataNotaPembelian = json_decode(json_encode($dataNotaPembelian), true);
 
         // Lunas dan Kelebihan
+        $dataNotaPembelianLunasdanKelebihan = ([]);
         $NotaPembelianLunasdanKelebihan =  json_decode(json_encode($dataNotaPembelianLunasdanKelebihan), true);
         // dd($NotaPembelianLunasdanKelebihan);
         // Logika untuk mengambil data dan menampilkan laporan piutang
